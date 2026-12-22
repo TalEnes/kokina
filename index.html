@@ -148,6 +148,35 @@ for(let i=bowStart;i<points.length;i+=6){
  let x=points[i],z=points[i+2]
  points[i]=x*cos(0)+z*sin(0);points[i+2]=z*cos(0)-x*sin(0)
 }
+
+// A short gold chain and a bevelled, dotted capital İ.
+function pendant(){
+ const gold=[255,193,54],rim=[255,238,154]
+ for(let i=0;i<10;i++){
+  let f=i/9
+  surface(14,6,(s,t)=>{
+   let a=s*tau,b=t*tau,r=2.75+.85*cos(b)
+   return [-7-20*f+cos(a)*r*(i%2?.61:1),592+19*f+sin(a)*(r+.7),79+24*f+.86*sin(b),...tint(gold,1+.26*cos(a))]
+  })
+ }
+ function bead(y,r,base){
+  surface(20,12,(s,t)=>[-27+r*sin(t*pi)*cos(tau*s),y+r*cos(t*pi),105+r*sin(t*pi)*sin(tau*s),...mix(base,[255,255,237],.78*Math.max(0,-cos(pi*t)-.3*cos(tau*s))**3)])
+ }
+ bead(612,5.8,gold)
+ function bar(y,halfHeight,halfWidth,waist){
+  surface(12,12,(s,t)=>{
+   let v=2*t-1,angle=s*tau
+   let x=halfWidth*(1-waist*(1-v*v))*Math.sign(cos(angle))*Math.pow(Math.abs(cos(angle)),.43)
+   let z=3.4*Math.sign(sin(angle))*Math.pow(Math.abs(sin(angle)),.46)
+   let l=.5+.5*cos(10*t+2*s)
+   return [-27+x,y+v*halfHeight,105+z,...mix([255,181,42],rim,l)]
+  })
+  for(let side of [-1,1])surface(12,1,(s,t)=>[-27+(s*2-1)*halfWidth,y+side*halfHeight,105+(t*2-1)*3,rim[0],rim[1],rim[2]])
+ }
+ bar(639,17,6,.38)
+ bar(623,2.6,13,0);bar(655,2.6,13,0)
+}
+pendant()
 const mesh=new Float32Array(points),idx=new Uint32Array(faces)
 points.length=faces.length=0
 const motion=new Float32Array(mesh.length/6*4),drops=[]
@@ -576,6 +605,32 @@ function gifts(t,side){
  })
  }
 }
+
+const pearlSprite=sprite(()=>{
+ dot(0,6,103,'#04191680')
+ dot(0,0,94,rad('ffffff fcfbf1 e0e4f0 a6adb5 fff4d1',-26,-36,144))
+ dot(-31,-40,22,'#fff')
+ dot(36,40,10,'#fff9eece')
+})
+function garlands(t){
+ for(let i of [1,4,7,10]){
+  let start=1.1+i*.39,reach=smooth(start,start+.86,t)
+  if(!reach)continue
+  let R=(232-204*i/12)*.82,N=Math.round(R/5),y=486-380*i/12
+  let pos=u=>y-22-24*u*u+(22-i*.78)*Math.abs(sin((u+1)*pi))+(i%2?10:-10)*u
+  c.beginPath()
+  for(let j=0;j<=N*reach;j++){
+   let u=2*j/N-1
+   c.lineTo(u*R,pos(u))
+  }
+  c.strokeStyle='#ecd7a4';c.lineWidth=1.25;c.stroke()
+  for(let j=0;j<=N*reach;j++){
+   let u=2*j/N-1,x=u*R,v=pos(u),r=j%5===0?6.6:5.2
+   c.drawImage(pearlSprite,x-r,v-r,2*r,2*r)
+   if(j%5===0&&cos(t*3+j+i)>.83)sparkle(x-1,v-2,9)
+  }
+ }
+}
 function pine(t){
  let fall=smooth(10,13.6,t)
  if(fall===1)return
@@ -604,6 +659,7 @@ function pine(t){
  dot(x,y,2.6*v,'#fff7b8')
  if(sin(t*2+x)>.91)sparkle(x,y,8*v)
  }
+ garlands(t)
  star(t)
  gifts(t,0)
  gifts(t,2)
@@ -666,7 +722,7 @@ function draw(elapsed){
  if(!ready){clock=10;breeze=1.4*sin(elapsed);intro(elapsed);return}
  const t=elapsed-13.65+9.5
  clock=t;breeze=4*sin(t*1.33)+1.8*cos(.78*t)
- let z=1+0.21*(smooth(12,18,t)-smooth(21,28,t)),a=-.55*(1-smooth(1,8,t))+.045*sin((t-8)*.36)+.58*sin(.15*Math.max(0,t-28))
+ let z=1+0.12*(smooth(12,18,t)-smooth(21,28,t)),a=-.55*(1-smooth(1,8,t))+.045*sin((t-8)*.36)+.58*sin(.15*Math.max(0,t-28))
  autoAngle=a;autoZoom=z
  if(manual){a=yaw;z=zoom}
  let scale=Math.min(canvas.width/638,canvas.height/778)*z
