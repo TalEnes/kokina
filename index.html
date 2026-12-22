@@ -1,6 +1,6 @@
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yılbaşı Kokinası</title>
 <style>*{margin:0}body{background:#050505;overflow:hidden}canvas{touch-action:none;cursor:grab;user-select:none;display:block;width:100%;height:100dvh}</style>
-<canvas tabindex="0" aria-label="Altın kelebeğin ardından oluşan kırmızı meyveli kokina buketi"></canvas>
+<canvas tabindex="0" aria-label="Yılbaşı ağacının altındaki kırmızı kutudan çıkan kokina buketi"></canvas>
 <style>
 dialog{position:fixed;inset:auto;left:var(--left);top:var(--top);margin:0;pointer-events:none;transform-origin:bottom right;transform:scale(var(--size));transition:transform .24s ease;padding:0;border:0;background:transparent;color:#111;width:min(76vw,286px,112dvh);height:min(39vw,146px,56dvh);overflow:visible;cursor:pointer}
 dialog.enter{animation:arrive .57s cubic-bezier(.2,.8,.25,1) both}
@@ -313,7 +313,7 @@ function changeZoom(f,x,y){
  offsetX+=(x-innerWidth/2)*(1/zoom-1/old)/unit;focus+=(y-innerHeight/2)*(1/zoom-1/old)/unit;let limit=330*Math.max(0,1-1/zoom);focus=Math.max(-limit,Math.min(limit,focus));offsetX=Math.max(-limit,Math.min(limit,offsetX))
 }
 function reset(){manual=false;pitch=.474;focus=0;offsetX=0}
-canvas.addEventListener('pointerdown',e=>{
+canvas.addEventListener('pointerdown',e=>{if(!ready)return;
  if(!note.open&&e.pointerType==='touch' && !pointers.size){
  let now=performance.now()
  if(now-tapTime<320 && Math.hypot(e.clientX-tapX,e.clientY-tapY)<28)reset()
@@ -346,7 +346,7 @@ for(let name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEve
  pointers.delete(e.pointerId)
  if(!pointers.size)canvas.style.cursor='grab'
 })
-canvas.addEventListener('wheel',e=>{
+canvas.addEventListener('wheel',e=>{if(!ready)return;
  e.preventDefault()
  if(overNote(e)){cardScale=Math.max(.4,Math.min(1.45,cardScale*Math.exp(-e.deltaY*.002)));layoutNote();return}
  changeZoom(Math.exp(-e.deltaY*(e.deltaMode ? .04 : e.ctrlKey ? .01 : .0016)),e.clientX,e.clientY)
@@ -393,7 +393,7 @@ canvas.addEventListener('pointerup',e=>{
  let p=new DOMPoint(e.clientX*canvas.width/innerWidth,e.clientY*canvas.height/innerHeight).matrixTransform(c.getTransform().inverse())
  if(Math.hypot(p.x,p.y-238)<240)for(let i=0;i<9;i++)hearts.push([performance.now(),p.x,p.y,rand()*2-1,rand()])
 })
-canvas.addEventListener('keydown',e=>{if(e.key==='Enter')openLetter()})
+canvas.addEventListener('keydown',e=>{if(ready&&e.key==='Enter')openLetter()})
 function lanterns(t){
  for(let i=0;i<78;i++){
  let x=465*sin(i*92)+16*sin(t*.54+i),y=((i*137+t*(10+i%14))%925)-108
@@ -438,7 +438,7 @@ function details(t,a){
  seal={x:p.x*innerWidth/canvas.width,y:p.y*innerHeight/canvas.height,radius:Math.max(28,51*c.getTransform().a*innerWidth/canvas.width)}
  path('M'+x+' '+y+' q8 19 '+(ex-x)+' '+(ey-y),null,'#d9b36c',1.7)
  at(ex,ey,.19+.09*sin(t*1.3),.8+.2*f,1,()=>{
- c.shadowColor='#3e10286b';c.shadowBlur=7;c.shadowOffsetY=4
+ c.globalAlpha=smooth(9.5,10.16,t);c.shadowColor='#3e10286b';c.shadowBlur=7;c.shadowOffsetY=4
  path('M-42 -27H42V27H-42Z','#fff1d9','#e4c9ab')
  c.shadowBlur=0;c.shadowOffsetY=0
  path('M-42 27L0 -6 42 27','#fff7ea','#ebcfb5')
@@ -458,7 +458,213 @@ function details(t,a){
  c.globalAlpha=1
 }
 
-function draw(t){
+const tiers=[],bulbs=[],baubles=[]
+let firSeed=915,ready=false
+function firRand(){return (firSeed=firSeed*16807%2147483647)/2147483647}
+function sparkle(x,y,r){
+ at(x,y,0,r,r,()=>path('M0 -1Q.05 -.07 .73 0Q.05 .07 0 1Q-.05 .07 -.73 0Q-.05 -.07 0 -1','#fff7cd'))
+}
+function glow(x,y,r,colors){dot(x,y,r,rad(colors,x,y,r))}
+function twig(x,y,X,Y,size,lit){
+ let dx=X-x,dy=Y-y,mag=Math.hypot(dx,dy)||1,nx=-dy/mag,ny=dx/mag
+ c.lineWidth=size*.15;c.strokeStyle=lit?'#377548':'#143e32'
+ c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()
+ let colors=lit?['#10533f','#227153','#458c5f','#72a86d','#a9c884']:['#05261f','#0c382b','#165237','#246445','#478558']
+ for(let j=0;j<5;j++){
+ c.beginPath();c.strokeStyle=colors[j];c.lineWidth=(j===4?.72:1.32)
+ for(let n=0;n<11-j*2;n++){
+ let f=firRand(),u=x+dx*f,v=y+dy*f,d=(.5+firRand()*.6)*size*(1-f*.62),q=(n%2?1:-1)*d*.64
+ c.moveTo(u,v);c.lineTo(u+nx*q+ny*d,v+ny*q-nx*d-j*.46)
+ }
+ c.stroke()
+ }
+}
+function layer(i){
+ let h=i/12,r=232-204*h,y=486-380*h
+ let b=document.createElement('canvas'),w=Math.ceil(r+51)
+ b.width=w*4;b.height=396
+ c=b.getContext('2d');c.scale(2,2);c.translate(w,100)
+ c.lineCap='round'
+ let count=Math.round(19-10*h)
+ for(let j=0;j<count;j++){
+ let f=(j+.5)/count,side=j%2===0?1:-1,dx=side*r*(1-f*.95)*(.94+.1*firRand()),dy=25+f*28-35*h+12*firRand(),base=-52+18*h
+ c.beginPath();c.moveTo(0,base);c.lineTo(dx-30,dy-6);c.lineTo(dx,dy);c.lineTo(dx+30,dy-6);c.closePath();c.fillStyle=j<6?'#09291e':'#0a3e2a';c.fill()
+ let N=Math.round(8+Math.abs(dx)/12)
+ for(let k=0;k<=N;k++){
+ let s=k/N,x=dx*s,v=base+(dy-base)*s+11*sin(s*pi)
+ for(let sign of [-1,1]){
+ let u=(.6+firRand()*.4)*(1-s*.55),X=x+(side*25+sign*24)*u,Y=v+(sign*23+14)*u
+ twig(x,v,X,Y,13+firRand()*6,k%4===0||sign<0&&j>count*.3)
+ }
+ }
+ twig(dx*.84,dy-11,dx+side*17,dy-3,13,true)
+ }
+ if(i===12)for(let j=-3;j<=3;j++)twig(0,-2,j*6,-60+Math.abs(j)*9,13,true)
+ c=ctx
+ tiers.push({b,w,y,r})
+ if(i%2===0&&i<12){
+ let N=Math.round(r/9)
+ for(let j=0;j<=N;j++){
+ let u=2*j/N-1
+ bulbs.push([u*r*.95,y+32-49*u*u+sin(i*2)*16*u,i*.39+1.05+j*.022])
+ }
+ }
+ let m=Math.ceil(r/51)
+ for(let j=0;j<m;j++){
+ let u=((j+.25+.5*firRand())/m*2-1)
+ baubles.push([u*r*.93,y+firRand()*17-8,i*.39+1.22+.4*firRand(),(9+firRand()*6)*(1-h*.45),(i+j)%3])
+ }
+}
+function gem(x,y,r,k){
+ at(x,y,0,r,r,()=>{
+ path('M-.18 -.9V-1.26H.18V-.9Z',lin('a0641b fff6bd a35c15',-.18,-1,.18,-1))
+ dot(0,0,1,rad(['fff7cc ffc351 b7690e 6a330a','ff9687 f52131 93051c 45041c','fffef0 f3d8ac b7894e 664637'][k],-.38,-.44,1.54))
+ dot(-.34,-.45,.15,'#fffcefdf')
+ path('M-.78 .36 Q-.47 .95 .33 .79',null,'#fff8be88',.048)
+ })
+}
+function star(t){
+ let s=smooth(5.97,6.79,t)
+ if(!s)return
+ at(0,47,(1-s)*-1.35,s,s,()=>{
+ glow(0,0,85+8*sin(t*3),'fffebac0 ffbe453c ffa32d00')
+ for(let j=0;j<10;j++){
+ let a=j*pi/5-pi/2,b=a+pi/5,r=j%2?16:37,R=j%2?37:16
+ path('M0 0L'+cos(a)*r+' '+sin(a)*r+'L'+cos(b)*R+' '+sin(b)*R+'Z',j%2?'#ffbe42':'#fff6c2','#ffce6f',.75)
+ }
+ glow(0,0,20,'ffffebff ffd45a00');sparkle(0,0,13)
+ })
+}
+function present(x,y,w,h,k,open,side){
+ let shades=['b71933 840820 540d22','ede1b6 c3914c 855523','327766 144839 092e25'][k]
+ let satin=k===1?'861027 f44748 95051a':'b17727 fff2a4 d79738'
+ at(x,y,0,w/130,h/95,()=>{
+ let band=lin(satin,-17,0,9,0)
+ if(side===0){
+ path('M-61 -90L-40 -104H67L49 -90Z','#39101a')
+ path('M49 -90L67 -104V-14L49 0Z','#49131b')
+ return
+ }
+ if(side===1){
+ path('M-61 -90H49V0H-61Z',lin(shades,-62,-100,45,0))
+ path('M49 -90L67 -104V-14L49 0Z',lin(shades,32,-99,68,1))
+ for(let i=-50;i<=40;i+=21)for(let j=-70;j<0;j+=19)dot(i,j,1.15,'#fff2aa80')
+ path('M-17 -89H6V0H-17Z',band)
+ path('M-61 -89H49V-74H-61Z','#34101544')
+ return
+ }
+ at(82*open,-88-51*sin(open*pi)+5*open,open*1.14,1,1,()=>{
+ path('M-66 -15H52L72 -29H-46Z',lin(shades,-45,-28,33,-8))
+ path('M-66 -15H52V4H-66Z',lin(shades,-51,-17,48,6))
+ path('M52 -15L72 -29V-10L52 4Z','#691b23')
+ path('M-17 4V-15L3 -29H25L6 -15V4Z',band)
+ for(let d of [-1,1])at(-4,-19,0,d,1,()=>path('M0 0C65 -62 68 6 0 5Q53 -7 40 -22Q35 -29 0 0',lin(satin,5,-24,15,7)))
+ dot(-4,-20,9,rad('fffccd d28e31',-7,-24,12))
+ })
+ })
+}
+function gifts(t,side){
+ let open=smooth(8.25,9.5,t)
+ let list=[[-135,624,98,115,2],[-205,652,89,65,0],[-52,660,105,82,1],[194,620,88,93,1],[103,678,148,97,0]]
+ for(let [j,[x,y,w,h,k]] of list.entries()){
+ let v=smooth(5.45+j*.17,6.14+j*.17,t)
+ if(!v)continue
+ at(x,y,0,v,v,()=>{
+ if(j!==4){
+ if(side===0)for(let p=0;p<3;p++)present(0,0,w,h,k,0,p)
+ }else present(0,0,w,h,k,open,side)
+ })
+ }
+}
+function pine(t){
+ let fall=smooth(10,13.6,t)
+ if(fall===1)return
+ c.save()
+ c.globalAlpha=1-fall
+ c.translate(-80*fall,570);c.scale(1-.34*fall,1-.34*fall);c.translate(0,-570)
+ glow(0,367,350,'23675777 0b312d44 00171700')
+ at(0,626,0,1,.25,()=>glow(0,0,309,'d5ae7088 9c633d33 5a351700'))
+ let trunk=116*smooth(0,.85,t)
+ c.fillStyle=lin('362011 956041 391e13',-22,0,22,0);c.fillRect(-22,604-trunk,44,trunk)
+ for(let i=0;i<13;i++){
+ let p=smooth(.25+i*.39,1.27+i*.39,t)
+ if(!p)break
+ if(!tiers[i])layer(i)
+ let {b,w,y}=tiers[i]
+ at(0,y+28*(1-p),0,p,p,()=>c.drawImage(b,-w,-100,w*2,198))
+ }
+ for(let [x,y,start,r,k] of baubles){
+ let f=smooth(start,start+.62,t)
+ if(f)gem(x,y,r*f,k)
+ }
+ for(let [x,y,start] of bulbs){
+ let v=smooth(start,start+.35,t)*(.86+.14*sin(x+t*3))
+ if(!v)continue
+ glow(x,y,17*v,'ffea9bd0 ffa30748 ff950000')
+ dot(x,y,2.6*v,'#fff7b8')
+ if(sin(t*2+x)>.91)sparkle(x,y,8*v)
+ }
+ star(t)
+ gifts(t,0)
+ gifts(t,2)
+ c.restore()
+}
+function unwrap(t){
+ let f=smooth(9.08,13.65,t),lift=smooth(9.08,11.42,t)
+ if(t<9.08)return
+ let x=102*(1-f),y=678-244*lift-82*f
+ let k=.105+.895*f
+ c.save()
+ c.beginPath();c.rect(-400,-100,800,689+170*lift);c.clip()
+ at(x,y,-.24*(1-f),k,k,()=>{
+ c.translate(0,-352)
+ render(-.55*(1-f))
+ })
+ c.restore()
+}
+
+function intro(t){
+ let f=smooth(10,13.6,t)
+ let s=Math.min(canvas.width/638,canvas.height/778)
+ c.setTransform(s,0,0,s,canvas.width/2,canvas.height/2-352*s)
+ c.clearRect(-canvas.width/s,-canvas.height/s,canvas.width*2/s,canvas.height*2/s)
+ lanterns(t)
+ pine(t)
+ if(t>8.4){
+ for(let [j,[u,v,w]] of dust.entries()){
+ if(j>240)break
+ let q=(u+t*.55)%1
+ c.globalAlpha=smooth(8.45,9.5,t)*(1-smooth(11,13.5,t))*(1-q)
+ dot(102+(v-.5)*q*220,585-q*(120+w*260),1.9*w,'#ffdb80')
+ }
+ c.globalAlpha=1
+ }
+ unwrap(t)
+ if(t<11.35){
+ c.save();c.globalAlpha=1-smooth(10.35,11.35,t);c.translate(-80*f,570);c.scale(1-.34*f,1-.34*f);c.translate(0,-570)
+ gifts(t,1)
+ c.restore()
+ }
+ let p=smooth(.1,6.2,t),q=smooth(6.6,8.9,t),u=smooth(9,13.65,t)
+ let x=sin(t*3.85)*(246-245*p)+103*q+sin(pi*q)*144
+ let y=546-497*p+494*q
+ let [tx,ty]=flight(9.5)
+ x=x*(1-u)+tx*u+sin(pi*u)*115
+ y=y*(1-u)+ty*u
+ glow(x,y,45,'ffce6a77 ff950000')
+ for(let j=0;j<26;j++){
+ let v=j/26
+ c.globalAlpha=1-v
+ dot(x+sin(t*7+j)*v*42,y+v*66,1+sin(j)*.7,'#ffe593')
+ }
+ c.globalAlpha=1
+ at(x,y,.28*sin(t*1.7)+.25,.34*(.65+.34*cos(t*10)),.36,()=>c.drawImage(wing,-120,-120,240,240))
+}
+
+function draw(elapsed){
+ ready=elapsed>=13.65
+ if(!ready){clock=10;breeze=1.4*sin(elapsed);intro(elapsed);return}
+ const t=elapsed-13.65+9.5
  clock=t;breeze=4*sin(t*1.33)+1.8*cos(.78*t)
  let z=1+0.21*(smooth(12,18,t)-smooth(21,28,t)),a=-.55*(1-smooth(1,8,t))+.045*sin((t-8)*.36)+.58*sin(.15*Math.max(0,t-28))
  autoAngle=a;autoZoom=z
@@ -466,7 +672,7 @@ function draw(t){
  let scale=Math.min(canvas.width/638,canvas.height/778)*z
  c.setTransform(scale,0,0,scale,canvas.width/2+offsetX*scale,canvas.height/2-scale*(352-(manual?focus:156*(z-1))))
  c.save();c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);c.restore()
- lanterns(t);bouquet(t,a)
+ lanterns(elapsed);bouquet(t,a)
  let [bx,by]=flight(t)
  if(t<9.6){
  let edge=740-820*smooth(.9,8.4,t),w=edge>557?77:Math.min(249,43+Math.abs(edge-553)*.77)
@@ -491,12 +697,13 @@ function tick(now){
  let ratio=Math.min(2,devicePixelRatio,1800/Math.max(innerWidth,innerHeight))
  let w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio)
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- draw(matchMedia('(prefers-reduced-motion:reduce)').matches?11:(now-start)/1000)
+ draw(matchMedia('(prefers-reduced-motion:reduce)').matches?24.65:(now-start)/1000)
  }
  requestAnimationFrame(tick)
 }
 requestAnimationFrame(tick)
 </script></html>
+
 
 
 
